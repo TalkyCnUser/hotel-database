@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raffles Hotel — 数据指挥中心</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        raffles: {
+                            gold: '#C9A96E',
+                            'gold-light': '#E5C992',
+                            'gold-dark': '#9A7B4F',
+                            black: '#0F0F0F',
+                            'black-light': '#1A1A1A',
+                            'black-lighter': '#242424',
+                            'gray-dark': '#2A2A2A',
+                            'gray-medium': '#3A3A3A',
+                            green: '#4ADE80',
+                            red: '#F87171',
+                            blue: '#60A5FA',
+                            purple: '#A78BFA'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['Playfair Display', 'serif'],
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0F0F0F; color: #E5E5E5; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+        .gold-text { color: #C9A96E; }
+        .gold-bg { background-color: #C9A96E; }
+        .gold-border { border-color: #C9A96E; }
+        .card { background: #1A1A1A; border: 1px solid #2A2A2A; border-radius: 12px; transition: all 0.3s ease; }
+        .card:hover { border-color: #3A3A3A; }
+        .sidebar-link { transition: all 0.2s; border-left: 3px solid transparent; }
+        .sidebar-link:hover, .sidebar-link.active { background: #242424; border-left-color: #C9A96E; color: #C9A96E; }
+        .sidebar-link.active i { color: #C9A96E; }
+        .kpi-card { background: linear-gradient(135deg, #1A1A1A 0%, #242424 100%); border: 1px solid #2A2A2A; }
+        .kpi-value { font-family: 'Playfair Display', serif; }
+        .btn-gold { background: linear-gradient(135deg, #C9A96E, #9A7B4F); color: #0F0F0F; font-weight: 600; transition: all 0.3s; }
+        .btn-gold:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(201,169,110,0.3); }
+        .btn-red { background: rgba(248,113,113,0.15); color: #F87171; border: 1px solid rgba(248,113,113,0.3); transition: all 0.2s; }
+        .btn-red:hover { background: rgba(248,113,113,0.25); }
+        .btn-gray { background: #2A2A2A; color: #9CA3AF; border: 1px solid #3A3A3A; transition: all 0.2s; }
+        .btn-gray:hover { background: #3A3A3A; color: #E5E5E5; }
+        .input-field { background: #0F0F0F; border: 1px solid #3A3A3A; color: #E5E5E5; padding: 6px 10px; border-radius: 6px; font-size: 13px; transition: all 0.2s; }
+        .input-field:focus { outline: none; border-color: #C9A96E; }
+        .input-field::placeholder { color: #6B7280; }
+        .select-field { background: #0F0F0F; border: 1px solid #3A3A3A; color: #E5E5E5; padding: 6px 10px; border-radius: 6px; font-size: 13px; }
+        .select-field:focus { outline: none; border-color: #C9A96E; }
+        .room-cell { transition: all 0.2s; cursor: pointer; }
+        .room-cell:hover { transform: scale(1.05); }
+        .occupied { background: #C9A96E; }
+        .vacant { background: #2A2A2A; border: 1px solid #3A3A3A; }
+        .maintenance { background: #F87171; }
+        .reserved { background: #60A5FA; }
+        .report-table th { background: #242424; color: #C9A96E; font-weight: 600; }
+        .report-table td, .report-table th { border: 1px solid #2A2A2A; padding: 8px 12px; }
+        .report-table tr:hover td { background: #1E1E1E; }
+        .editable-table .input-field { width: 100%; background: transparent; border: 1px solid transparent; }
+        .editable-table .input-field:hover { border-color: #3A3A3A; }
+        .editable-table .input-field:focus { border-color: #C9A96E; background: #0F0F0F; }
+        .editable-table tr:hover .input-field { background: #0F0F0F; }
+        .editable-table .select-field { width: 100%; background: transparent; border: 1px solid transparent; }
+        .editable-table .select-field:hover { border-color: #3A3A3A; }
+        .editable-table .select-field:focus { border-color: #C9A96E; background: #0F0F0F; }
+        .editable-table tr:hover .select-field { background: #0F0F0F; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0F0F0F; }
+        ::-webkit-scrollbar-thumb { background: #3A3A3A; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #C9A96E; }
+        .fade-in { animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,0.4); } 70% { box-shadow: 0 0 0 8px rgba(74,222,128,0); } 100% { box-shadow: 0 0 0 0 rgba(74,222,128,0); } }
+        .toast { position: fixed; bottom: 24px; right: 24px; background: #1A1A1A; border: 1px solid #C9A96E; color: #C9A96E; padding: 14px 24px; border-radius: 8px; font-weight: 500; z-index: 9999; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .hint { font-size: 11px; color: #6B7280; margin-top: 2px; }
+    </style>
+</head>
+<body class="h-screen overflow-hidden">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-raffles-black-light border-r border-raffles-gray-dark flex flex-col">
+            <div class="p-6 border-b border-raffles-gray-dark">
+                <h1 class="font-serif text-2xl font-bold gold-text tracking-wide">RAFFLES</h1>
+                <p class="text-xs text-gray-500 mt-1 tracking-widest uppercase">Data Command Center</p>
+            </div>
+            <nav class="flex-1 py-4 space-y-1">
+                <a href="#" data-page="dashboard" class="sidebar-link active flex items-center gap-3 px-6 py-3 text-sm text-gray-300">
+                    <i class="fas fa-chart-line w-5 text-center"></i> 总览 Dashboard
+                </a>
+                <a href="#" data-page="financial" class="sidebar-link flex items-center gap-3 px-6 py-3 text-sm text-gray-300">
+                    <i class="fas fa-coins w-5 text-center"></i> 财务 Financial
+                </a>
+                <a href="#" data-page="occupancy" class="sidebar-link flex items-center gap-3 px-6 py-3 text-sm text-gray-300">
+                    <i class="fas fa-bed w-5 text-center"></i> 入住率 Occupancy
+                </a>
+                <a href="#" data-page="staff" class="sidebar-link flex items-center gap-3 px-6 py-3 text-sm text-gray-300">
+                    <i class="fas fa-users w-5 text-center"></i> 员工 Staff
+                </a>
+                <a href="#" data-page="reports" class="sidebar-link flex items-center gap-3 px-6 py-3 text-sm text-gray-300">
+                    <i class="fas fa-file-invoice-dollar w-5 text-center"></i> 报表 Reports
+                </a>
+                <a href="#" data-page="settings" class="sidebar-link flex items-center gap-3 px-6 py-3 text-sm text-gray-300">
+                    <i class="fas fa-cog w-5 text-center"></i> 数据管理 Settings
+                </a>
+            </nav>
+            <div class="p-4 border-t border-raffles-gray-dark">
+                <div class="card p-3">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="pulse-dot"></div>
+                        <span class="text-xs text-gray-400">System Online</span>
+                    </div>
+                    <div class="text-xs text-gray-500">Last sync: <span id="lastSync">Just now</span></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden bg-raffles-black">
+            <header class="h-16 border-b border-raffles-gray-dark flex items-center justify-between px-8 bg-raffles-black-light/50 backdrop-blur shrink-0">
+                <div class="flex items-center gap-4">
+                    <h2 id="pageTitle" class="font-serif text-xl font-semibold text-white">Dashboard</h2>
+                    <span class="text-xs text-gray-500 bg-raffles-gray-dark px-2 py-1 rounded" id="currentDate"></span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button onclick="refreshData()" class="text-gray-400 hover:text-white transition text-sm flex items-center gap-2">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                    <div class="w-8 h-8 rounded-full bg-raffles-gold/20 flex items-center justify-center text-raffles-gold text-sm font-bold">RH</div>
+                </div>
+            </header>
+
+            <div id="contentArea" class="flex-1 overflow-y-auto p-8">
+                <!-- Dashboard -->
+                <div id="page-dashboard" class="page fade-in space-y-6">
+                    <div id="emptyState" class="hidden text-center py-20">
+                        <i class="fas fa-database text-5xl text-gray-600 mb-4"></i>
+                        <h3 class="text-xl text-gray-300 mb-2">暂无数据</h3>
+                        <p class="text-gray-500 mb-6">请前往「数据管理」页面填写酒店信息，或加载示例数据</p>
+                        <button onclick="showPage('settings')" class="btn-gold px-6 py-2 rounded">前往数据管理</button>
+                    </div>
+                    <div id="dashboardContent" class="space-y-6">
+                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                            <div class="kpi-card card p-4">
+                                <div class="text-xs text-gray-400 mb-1">入住率 Occupancy</div>
+                                <div class="kpi-value text-2xl font-bold text-white" id="kpi-occupancy">--</div>
+                                <div class="text-xs text-gray-500 mt-1">vs 昨日 <span id="kpi-occupancy-trend" class="text-green-400">--</span></div>
+                            </div>
+                            <div class="kpi-card card p-4">
+                                <div class="text-xs text-gray-400 mb-1">RevPAR</div>
+                                <div class="kpi-value text-2xl font-bold gold-text" id="kpi-revpar">--</div>
+                                <div class="text-xs text-gray-500 mt-1">vs 昨日 <span id="kpi-revpar-trend" class="text-green-400">--</span></div>
+                            </div>
+                            <div class="kpi-card card p-4">
+                                <div class="text-xs text-gray-400 mb-1">ADR 平均房价</div>
+                                <div class="kpi-value text-2xl font-bold text-white" id="kpi-adr">--</div>
+                                <div class="text-xs text-gray-500 mt-1">vs 昨日 <span id="kpi-adr-trend" class="text-green-400">--</span></div>
+                            </div>
+                            <div class="kpi-card card p-4">
+                                <div class="text-xs text-gray-400 mb-1">今日收入 Revenue</div>
+                                <div class="kpi-value text-2xl font-bold text-green-400" id="kpi-revenue">--</div>
+                                <div class="text-xs text-gray-500 mt-1">Total</div>
+                            </div>
+                            <div class="kpi-card card p-4">
+                                <div class="text-xs text-gray-400 mb-1">今日支出 Expenses</div>
+                                <div class="kpi-value text-2xl font-bold text-red-400" id="kpi-expenses">--</div>
+                                <div class="text-xs text-gray-500 mt-1">Total</div>
+                            </div>
+                            <div class="kpi-card card p-4">
+                                <div class="text-xs text-gray-400 mb-1">净利润 Net Profit</div>
+                                <div class="kpi-value text-2xl font-bold text-blue-400" id="kpi-profit">--</div>
+                                <div class="text-xs text-gray-500 mt-1">Margin <span id="kpi-margin" class="text-blue-400">--</span></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="card p-5 lg:col-span-2">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-semibold text-white">收入与支出趋势</h3>
+                                </div>
+                                <canvas id="revenueChart" height="220"></canvas>
+                            </div>
+                            <div class="card p-5">
+                                <h3 class="font-semibold text-white mb-4">房型收入占比</h3>
+                                <canvas id="roomTypeChart" height="220"></canvas>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="card p-5">
+                                <h3 class="font-semibold text-white mb-4">入住率趋势</h3>
+                                <canvas id="occupancyChart" height="180"></canvas>
+                            </div>
+                            <div class="card p-5">
+                                <h3 class="font-semibold text-white mb-4">RevPAR vs ADR</h3>
+                                <canvas id="kpiChart" height="180"></canvas>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="card p-4 flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-full bg-raffles-gold/10 flex items-center justify-center text-raffles-gold text-xl"><i class="fas fa-door-open"></i></div>
+                                <div><div class="text-2xl font-bold text-white" id="quick-rooms">--</div><div class="text-xs text-gray-400">可用房 Available</div></div>
+                            </div>
+                            <div class="card p-4 flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center text-green-400 text-xl"><i class="fas fa-user-check"></i></div>
+                                <div><div class="text-2xl font-bold text-white" id="quick-checkins">--</div><div class="text-xs text-gray-400">今日入住 Check-ins</div></div>
+                            </div>
+                            <div class="card p-4 flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center text-red-400 text-xl"><i class="fas fa-user-minus"></i></div>
+                                <div><div class="text-2xl font-bold text-white" id="quick-checkouts">--</div><div class="text-xs text-gray-400">今日退房 Check-outs</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financial -->
+                <div id="page-financial" class="page hidden fade-in space-y-6">
+                    <div id="financialEmpty" class="hidden text-center py-20">
+                        <i class="fas fa-database text-5xl text-gray-600 mb-4"></i>
+                        <h3 class="text-xl text-gray-300 mb-2">暂无财务数据</h3>
+                        <button onclick="showPage('settings')" class="btn-gold px-6 py-2 rounded mt-4">前往数据管理</button>
+                    </div>
+                    <div id="financialContent" class="space-y-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div class="card p-5">
+                                <h3 class="font-semibold text-white mb-4">收支概览</h3>
+                                <canvas id="monthlyChart" height="200"></canvas>
+                            </div>
+                            <div class="card p-5 lg:col-span-2">
+                                <h3 class="font-semibold text-white mb-4">成本结构</h3>
+                                <canvas id="deptExpenseChart" height="200"></canvas>
+                            </div>
+                        </div>
+                        <div class="card p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold text-white">经营明细</h3>
+                                <button onclick="exportTableToCSV('financialTable', 'raffles_financial.csv')" class="btn-gold px-4 py-2 rounded text-sm"><i class="fas fa-download mr-2"></i>导出 CSV</button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="report-table w-full text-sm" id="financialTable">
+                                    <thead>
+                                        <tr><th>日期</th><th>入住</th><th>可售</th><th>ADR</th><th>RevPAR</th><th>客房收入</th><th>F&B</th><th>其他</th><th>总支出</th><th>净利润</th></tr>
+                                    </thead>
+                                    <tbody id="financialTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Occupancy -->
+                <div id="page-occupancy" class="page hidden fade-in space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="card p-5">
+                            <h3 class="font-semibold text-white mb-4">实时房态</h3>
+                            <div class="mb-3 flex items-center gap-4 text-xs">
+                                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded occupied"></span> 已入住</span>
+                                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded vacant"></span> 空房</span>
+                                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded reserved"></span> 预订</span>
+                                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded maintenance"></span> 维修</span>
+                            </div>
+                            <div id="floorPlan" class="grid grid-cols-10 gap-2 max-h-96 overflow-y-auto p-2"></div>
+                        </div>
+                        <div class="card p-5">
+                            <h3 class="font-semibold text-white mb-4">房型入住率</h3>
+                            <canvas id="roomOccupancyChart" height="250"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Staff -->
+                <div id="page-staff" class="page hidden fade-in space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="card p-4 text-center"><div class="text-3xl font-bold text-green-400" id="staff-present">--</div><div class="text-xs text-gray-400 mt-1">已打卡 Present</div></div>
+                        <div class="card p-4 text-center"><div class="text-3xl font-bold text-red-400" id="staff-absent">--</div><div class="text-xs text-gray-400 mt-1">缺勤 Absent</div></div>
+                        <div class="card p-4 text-center"><div class="text-3xl font-bold text-yellow-400" id="staff-late">--</div><div class="text-xs text-gray-400 mt-1">迟到 Late</div></div>
+                        <div class="card p-4 text-center"><div class="text-3xl font-bold text-white" id="staff-total">--</div><div class="text-xs text-gray-400 mt-1">总人数 Total</div></div>
+                    </div>
+
+                    <!-- 今日考勤 -->
+                    <div class="card p-5">
+                        <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+                            <h3 class="font-semibold text-white">每日考勤记录</h3>
+                            <div class="flex items-center gap-3">
+                                <input type="date" id="attendanceDate" class="select-field">
+                                <button onclick="saveAttendance()" class="btn-gold px-4 py-2 rounded text-sm">保存考勤</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="report-table w-full text-sm editable-table" id="attendanceTable">
+                                <thead><tr><th>姓名</th><th>部门</th><th>状态</th><th>打卡时间</th><th>备注</th></tr></thead>
+                                <tbody id="attendanceTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 月度汇总 -->
+                    <div class="card p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold text-white">月度考勤汇总</h3>
+                            <button onclick="exportTableToCSV('attendanceSummaryTable', 'raffles_attendance_summary.csv')" class="btn-gold px-4 py-2 rounded text-sm"><i class="fas fa-download mr-2"></i>导出 CSV</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="report-table w-full text-sm" id="attendanceSummaryTable">
+                                <thead><tr><th>姓名</th><th>部门</th><th>出勤</th><th>缺勤</th><th>迟到</th><th>请假</th><th>出勤率</th></tr></thead>
+                                <tbody id="attendanceSummaryBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reports -->
+                <div id="page-reports" class="page hidden fade-in space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="card p-5 text-center group cursor-pointer hover:border-raffles-gold/50" onclick="generateReport('balance')">
+                            <div class="w-14 h-14 rounded-full bg-raffles-gold/10 flex items-center justify-center text-raffles-gold text-2xl mx-auto mb-3 group-hover:scale-110 transition"><i class="fas fa-balance-scale"></i></div>
+                            <h3 class="font-semibold text-white mb-1">资产负债表</h3><p class="text-xs text-gray-400 mb-3">Balance Sheet</p>
+                            <button class="btn-gold px-4 py-2 rounded text-sm w-full">生成报表</button>
+                        </div>
+                        <div class="card p-5 text-center group cursor-pointer hover:border-raffles-gold/50" onclick="generateReport('income')">
+                            <div class="w-14 h-14 rounded-full bg-raffles-gold/10 flex items-center justify-center text-raffles-gold text-2xl mx-auto mb-3 group-hover:scale-110 transition"><i class="fas fa-chart-pie"></i></div>
+                            <h3 class="font-semibold text-white mb-1">损益表</h3><p class="text-xs text-gray-400 mb-3">Income Statement (P&L)</p>
+                            <button class="btn-gold px-4 py-2 rounded text-sm w-full">生成报表</button>
+                        </div>
+                        <div class="card p-5 text-center group cursor-pointer hover:border-raffles-gold/50" onclick="generateReport('cashflow')">
+                            <div class="w-14 h-14 rounded-full bg-raffles-gold/10 flex items-center justify-center text-raffles-gold text-2xl mx-auto mb-3 group-hover:scale-110 transition"><i class="fas fa-money-bill-wave"></i></div>
+                            <h3 class="font-semibold text-white mb-1">现金流量表</h3><p class="text-xs text-gray-400 mb-3">Cash Flow Statement</p>
+                            <button class="btn-gold px-4 py-2 rounded text-sm w-full">生成报表</button>
+                        </div>
+                    </div>
+                    <div class="card p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold text-white" id="reportTitle">选择上方报表类型</h3>
+                            <button onclick="exportCurrentReport()" id="reportExportBtn" class="btn-gold px-4 py-2 rounded text-sm hidden"><i class="fas fa-download mr-2"></i>导出 CSV</button>
+                        </div>
+                        <div id="reportContent" class="overflow-x-auto">
+                            <div class="text-center py-12 text-gray-500"><i class="fas fa-file-alt text-4xl mb-3"></i><p>点击上方按钮生成报表</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div id="page-settings" class="page hidden fade-in space-y-6">
+                    <div class="card p-4 flex flex-wrap gap-3">
+                        <button onclick="loadDemoData()" class="btn-gold px-4 py-2 rounded text-sm"><i class="fas fa-magic mr-2"></i>加载示例数据</button>
+                        <button onclick="clearAllData()" class="btn-red px-4 py-2 rounded text-sm"><i class="fas fa-trash mr-2"></i>清空全部</button>
+                        <button onclick="exportAllData()" class="btn-gray px-4 py-2 rounded text-sm"><i class="fas fa-file-export mr-2"></i>导出 JSON</button>
+                        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importAllData(this)">
+                        <button onclick="document.getElementById('importFile').click()" class="btn-gray px-4 py-2 rounded text-sm"><i class="fas fa-file-import mr-2"></i>导入 JSON</button>
+                    </div>
+
+                    <!-- Hotel Config -->
+                    <div class="card p-5">
+                        <h3 class="font-semibold text-white mb-4"><i class="fas fa-hotel mr-2 gold-text"></i>酒店配置</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                            <div>
+                                <label class="text-xs text-gray-400">总房间数 Total Rooms</label>
+                                <input id="cfg-totalRooms" type="number" class="input-field w-full mt-1" onchange="saveConfig()">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400">酒店名称 Hotel Name</label>
+                                <input id="cfg-hotelName" type="text" class="input-field w-full mt-1" value="Raffles Hotel" onchange="saveConfig()">
+                            </div>
+                        </div>
+                        <h4 class="text-sm text-gray-300 mb-2">房型配置 Room Types</h4>
+                        <div class="overflow-x-auto">
+                            <table class="report-table w-full text-sm editable-table" id="roomTypeCfgTable">
+                                <thead><tr><th>房型</th><th>数量</th><th>基础房价 ($)</th><th style="width:60px">操作</th></tr></thead>
+                                <tbody id="roomTypeCfgBody"></tbody>
+                            </table>
+                        </div>
+                        <button onclick="addRoomTypeRow()" class="mt-3 text-raffles-gold text-sm hover:underline"><i class="fas fa-plus mr-1"></i>添加房型</button>
+                    </div>
+
+                    <!-- Staff Directory -->
+                    <div class="card p-5">
+                        <h3 class="font-semibold text-white mb-4"><i class="fas fa-user-tie mr-2 gold-text"></i>员工名册</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="text-xs text-gray-400">部门列表（逗号分隔）</label>
+                                <input id="cfg-departments" type="text" class="input-field w-full mt-1" onchange="saveDepartments()">
+                                <p class="hint">修改后员工部门的下拉选项会更新</p>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="report-table w-full text-sm editable-table" id="staffCfgTable">
+                                <thead><tr><th>姓名</th><th>部门</th><th>职位</th><th style="width:60px">操作</th></tr></thead>
+                                <tbody id="staffCfgBody"></tbody>
+                            </table>
+                        </div>
+                        <button onclick="addStaffRow()" class="mt-3 text-raffles-gold text-sm hover:underline"><i class="fas fa-plus mr-1"></i>添加员工</button>
+                    </div>
+
+                    <!-- Daily Data -->
+                    <div class="card p-5">
+                        <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+                            <h3 class="font-semibold text-white"><i class="fas fa-calendar-alt mr-2 gold-text"></i>每日经营数据</h3>
+                            <div class="flex gap-2">
+                                <button onclick="addDailyDataRow()" class="btn-gold px-3 py-1 rounded text-xs"><i class="fas fa-plus mr-1"></i>添加一行</button>
+                                <button onclick="sortDailyData()" class="btn-gray px-3 py-1 rounded text-xs"><i class="fas fa-sort mr-1"></i>按日期排序</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="report-table w-full text-sm editable-table" id="dailyDataCfgTable">
+                                <thead>
+                                    <tr>
+                                        <th>日期</th><th>入住数</th><th>ADR ($)</th>
+                                        <th>客房收入</th><th>F&B收入</th><th>其他收入</th>
+                                        <th>人力成本</th><th>运营成本</th><th>营销</th><th>维护</th><th>能源</th>
+                                        <th>入住</th><th>退房</th><th style="width:50px">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dailyDataCfgBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Balance Sheet Config -->
+                    <div class="card p-5">
+                        <h3 class="font-semibold text-white mb-4"><i class="fas fa-balance-scale-right mr-2 gold-text"></i>资产负债表项目</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div>
+                                <h4 class="text-raffles-gold mb-2 text-sm font-semibold">资产 Assets</h4>
+                                <div class="overflow-x-auto">
+                                    <table class="report-table w-full text-sm editable-table"><tbody id="assetCfgBody"></tbody></table>
+                                </div>
+                                <button onclick="addBalanceItem('assets')" class="mt-2 text-raffles-gold text-xs hover:underline"><i class="fas fa-plus mr-1"></i>添加</button>
+                            </div>
+                            <div>
+                                <h4 class="text-red-400 mb-2 text-sm font-semibold">负债 Liabilities</h4>
+                                <div class="overflow-x-auto">
+                                    <table class="report-table w-full text-sm editable-table"><tbody id="liabilityCfgBody"></tbody></table>
+                                </div>
+                                <button onclick="addBalanceItem('liabilities')" class="mt-2 text-raffles-gold text-xs hover:underline"><i class="fas fa-plus mr-1"></i>添加</button>
+                            </div>
+                            <div>
+                                <h4 class="text-blue-400 mb-2 text-sm font-semibold">权益 Equity</h4>
+                                <div class="overflow-x-auto">
+                                    <table class="report-table w-full text-sm editable-table"><tbody id="equityCfgBody"></tbody></table>
+                                </div>
+                                <button onclick="addBalanceItem('equity')" class="mt-2 text-raffles-gold text-xs hover:underline"><i class="fas fa-plus mr-1"></i>添加</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
